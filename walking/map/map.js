@@ -6,7 +6,7 @@
 // (stop / walk / light / problem / request); ?p=<profile> or ?r=<row id> opens one thing, in its section.
 // Data: ../roads.json, /walking/profiles.json, /walking/reports.json, /bus-stops/reports.json and profiles.json.
 import { SURVEY, SETS, allQs, shown, optLabel, real, esc, loadReports, currentOf, profileLines, PROBLEMS, BLOCKED_BY, problemName, needName,
-  REQUEST_COLOR, VIEW_COLORS, footColor, crossColor, compass8, outward } from '../questions.js?v=20261120c';
+  REQUEST_COLOR, VIEW_COLORS, footColor, crossColor, compass8, outward } from '../questions.js?v=20261129a';
 import { loadRatings, loadProfiles as loadStopProfiles } from '../../bus-stops/questions.js?v=20261119a';
 const C = window.CONTRIBUTE;
 const $ = (id) => document.getElementById(id);

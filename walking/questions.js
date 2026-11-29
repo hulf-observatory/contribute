@@ -113,10 +113,13 @@ export async function loadReports() {
   const d = await (await fetch(`${C.API}/${SURVEY}/reports.json`, { credentials: 'omit', cache: 'no-cache' })).json();
   return d.features.filter(f => f.geometry).map(f => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
 }
+// shown, never asked (Teja, 29 Nov 2026): a stop's crossing answer, from the bus stop survey and the Un-choke copies, on
+// the check screen and the map's stop card, after the first questions
+const SHOW_ONLY = { stop: pick(['crossing', 'crossing_safe']) };
 // a profile's question lines, for the check screen and the map: [short name, current answer, counts]
 export function profileLines(k, p, max = 99) {
   const a = currentOf(p);
-  return allQs(k).filter(q => shown(q, a) && p.answers[q.id] && (p.answers[q.id].of || p.answers[q.id].older)).slice(0, max).map(q => {
+  return [...SETS[k].core, ...(SHOW_ONLY[k] || []), ...SETS[k].more].filter(q => shown(q, a) && p.answers[q.id] && (p.answers[q.id].of || p.answers[q.id].older)).slice(0, max).map(q => {
     const d = describe(q, p.answers[q.id], optLabel);
     return [q.s, d.txt, d.note, d.has];
   });
