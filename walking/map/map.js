@@ -161,7 +161,15 @@ function showSide(id) {
   const n = sideLabel(id), p = PROFILES[id], to = `?side=${encodeURIComponent(id)}&${at(mid(STRETCH.get(id.split(':')[0]).c))}`;
   const head = `<p class="eyebrow">Footpath</p><h2>${esc(n.name)}</h2><p class="ctx">${n.dir[0].toUpperCase() + n.dir.slice(1)} side${n.divided ? ' of a divided road' : ''} · about ${n.m} m, junction to junction</p>`;
   if (!p) return open(head + `<p class="empty">No one has described this side yet. Walking here? Your answers start it.</p><div class="pbtns">${addYours('Describe it', to)}</div>`);
-  open(head + oldNote(p) + `<ul class="facts">${facts('foot', p)}</ul>${buttons(p.latest, to)}${histList(p)}`);
+  open(head + oldNote(p) + `<ul class="facts">${facts('foot', p)}</ul>${buttons(p.latest, to)}${sideMedia(id)}${histList(p)}`);
+}
+// a road side's photos and notes, newest first (Teja, 29 Nov 2026): from its entries, the Un-choke copies too. Photos
+// people flagged are already left out by the server.
+function sideMedia(key) {
+  const rs = ROWS.filter(r => r.item === 'spot' && r.stretch && `${r.stretch}:${r.stretch_side}` === key);
+  const ph = rs.filter(r => r.photo).slice(0, 6), nt = rs.filter(r => r.note).slice(0, 5);
+  return (ph.length ? `<p class="sec">Photos</p><div class="phs">${ph.map(r => `<figure><a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" alt="Photo of this footpath, ${day(r.observed_at)}" loading="lazy"></a><figcaption>${who(r)}</figcaption></figure>`).join('')}</div>` : '')
+    + (nt.length ? `<p class="sec">In their words</p><ul class="notes">${nt.map(r => `<li>“${esc(r.note)}”<small>${who(r)}</small></li>`).join('')}</ul>` : '');
 }
 function showJunction(id) {
   sel('');

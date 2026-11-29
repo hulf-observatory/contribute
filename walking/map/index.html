@@ -69,6 +69,15 @@
   .linkbtn { background: none; border: 0; padding: 10px 0; font: 400 14px var(--font-ui); color: var(--text-2); text-decoration: underline; cursor: pointer; justify-self: start; }
   .pphoto { width: 100%; max-height: 180px; object-fit: cover; border-radius: 3px; margin: 0 0 10px; }
   .sec { font: 700 14px var(--font-ui); margin: 16px 0 6px; }
+  /* a road side's photos and notes (29 Nov 2026) */
+  .phs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .phs figure { margin: 0; }
+  .phs a { display: block; }
+  .phs img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--r-card); border: 1px solid var(--border); background: var(--surface-2); }
+  .phs figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .notes { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .notes li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .notes small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
   .hist li { padding: 8px 0; border-bottom: 1px solid var(--border); }
   .hist em { color: var(--muted); font-style: normal; }
@@ -151,6 +160,6 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="../../assets/common.js?v=20261119a"></script>
-<script type="module" src="map.js?v=20261129b"></script>
+<script type="module" src="map.js?v=20261129c"></script>
 </body>
 </html>
