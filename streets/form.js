@@ -14,7 +14,7 @@
 import { mapMark } from '../assets/map-mark.js?v=20261124a';
 import { SURVEY, SETS, ITEM, MIN, allQs, shown, real, nAnswered, optLabel, PROBLEMS, BLOCKED_BY, NEEDS, problemName, needName, REQUEST_COLOR,
   POINTS, VIEW_COLORS, footColor, crossColor, metres, angle, outward, bearingNear, inHmda, esc, player, checkPlayer,
-  PLAYER_SAYS, currentOf, profileLines } from '../walking/questions.js?v=20261120c';
+  PLAYER_SAYS, currentOf, profileLines, compass8 } from '../walking/questions.js?v=20261120c';
 
 const C = window.CONTRIBUTE;
 const $ = (id) => document.getElementById(id);
@@ -247,7 +247,7 @@ document.querySelectorAll('[data-fakeplace]').forEach(a => a.onclick = (e) => { 
 const marker = mapMark($('markbox'), { mark: 'dot', areas: false, found: true, label: 'Search, or paste a Google Maps link', onPick: (pl) => markPicked(pl), onChange: ({ lat, lng, ok }) => { S.mark = { lat, lng, ok }; updateNext(); } });
 // a laptop: the code that opens this page on a phone, and "add a place you know" on the map
 if (!PHONE) {
-  const url = location.origin + location.pathname;
+  const url = location.origin + location.pathname + location.search;   // opened on a stop or road side: the phone opens on it too
   $('desk').hidden = false; $('desk-url').textContent = url.replace(/^https?:\/\//, '');
   const s = document.createElement('script');
   s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
@@ -268,7 +268,7 @@ async function loadPlace() {
     S.near = await r.json();
   } catch { S.near = { stretches: [], junctions: [], stops: [], rows: [], profiles: {}, stop_profiles: {}, failed: true }; }
   seedX();
-  if (want) { S.loading = false; if (cur !== from) return; if (cur === 'where') locBusy(''); updateNext(); return openChoice(want); }
+  if (want) { S.loading = false; if (cur !== from) return; if (cur === 'where') locBusy(''); updateNext(); return S.target ? openTarget() : openChoice(want); }
   if (S.afterLoad) { const f = S.afterLoad; S.afterLoad = null; return f(); }   // a choice was tapped before this arrived
   if (cur === 'choose') drawChoose();
   if (cur === 'near') drawNear();
@@ -1262,13 +1262,65 @@ function showDraft() {
 showDraft();
 // Done: back to the first screen, a fresh start
 $('again').onclick = () => {
-  DONE = false; Object.assign(S, { place: null, near: null, side: null, items: [], checks: [], cur: null, last: null, choice: null, sent: [], doneIds: new Set(), adds: null, want: null }); stack = [];
+  DONE = false; Object.assign(S, { place: null, near: null, side: null, items: [], checks: [], cur: null, last: null, choice: null, sent: [], doneIds: new Set(), adds: null, want: null, target: null }); stack = [];
   show('start', false);
 };
+
+// ── opened on one place (Teja, 29 Nov 2026): a stop page's "Add your details" and the "Add what you see" buttons on the
+// map of what people found send ?stop=<id>, ?side=<stretch>:<l|r> or ?junction=<id> (or ?want=walk for a footpath or
+// crossing on a smaller street), with &at=<lat>,<lng>. The form skips the first screens and opens on that place: its
+// details to check, or its first question. At the place only when the phone already lets this site use its location
+// and it is near (a stop within 500 m, a road side or junction within 150 m); otherwise from memory, and the phone is
+// never asked for its location here.
+const TARGET = (() => {
+  const at = (QS.get('at') || '').split(',').map(Number);
+  if (at.length !== 2 || !at.every(Number.isFinite) || !inHmda(at[1], at[0])) return null;
+  const t = QS.get('stop') ? { kind: 'stop', id: QS.get('stop') } : QS.get('side') ? { kind: 'side', id: QS.get('side') }
+    : QS.get('junction') ? { kind: 'junction', id: QS.get('junction') } : QS.get('want') === 'walk' ? { kind: 'walk' } : null;
+  return t && { ...t, lat: at[0], lng: at[1] };
+})();
+async function startTarget(T) {
+  S.want = T.kind === 'stop' ? 'stop' : 'walk'; S.gpsFailed = false;
+  show('where'); locBusy('Opening the place…');
+  let place = { lat: T.lat, lng: T.lng, acc: null, memory: true };
+  try {
+    if (PHONE && navigator.geolocation && navigator.permissions && (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted') {
+      const p = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }));
+      const me = { lat: p.coords.latitude, lng: p.coords.longitude };
+      if (metres(me, T) <= (T.kind === 'stop' ? FAR_STOP : NEAR_JUNCTION_M)) place = { ...me, acc: Math.round(p.coords.accuracy), memory: false };
+    }
+  } catch { /* no location: from memory */ }
+  if (cur !== 'where') return;                      // left meanwhile
+  begin(place);
+  S.target = T;                                     // after begin, which starts afresh; loadPlace then calls openTarget
+}
+function openTarget() {
+  const T = S.target, n = N();
+  S.target = null;
+  const go = (f) => { stack = []; cur = 'start'; f(); };   // Back from what opens goes to the first screen
+  if (T.kind === 'stop') {
+    const st = n.stops.find(s => s.id === T.id);
+    if (st) return go(() => { S.choice = 'stop'; startStop(st); });
+  } else if (T.kind === 'junction') {
+    const j = n.junctions.find(x => x.id === T.id), p = j && jprofOf(j.id);
+    if (j) return go(() => { S.choice = 'walk'; p ? showCheck({ kind: 'junction', j, p, title: j.name }) : startThing('cross', crossCtx(j)); });
+  } else if (T.kind === 'side') {
+    const [sid, side] = T.id.split(':'), c = cands().find(x => x.stretch === sid && x.side === side);
+    if (c) return go(() => {
+      S.choice = 'walk'; setSide(c, 'map', null, nearestOn(c.c, S.place).pt);
+      const ctx = sideCtx(c, 'mine', S.place.memory ? `${compass8(c.n)} side` : sideWords()[0]), p = jprofOf(T.id);   // from memory: "north side", as on the map
+      p ? showCheck({ kind: 'side', p, ctx, title: ctx.title }) : startThing('foot', ctx);
+    });
+  } else return go(() => openChoice('walk'));
+  // not among what's around the phone: open it from memory, at the place itself
+  if (!S.place.memory) { S.target = T; S.place = { lat: T.lat, lng: T.lng, acc: null, memory: true }; return loadPlace(); }
+  openChoice(S.want);                               // gone from the data: the usual map of what's around
+}
 
 // ── first screen: who is logged in; an address ending in #create or #login opens the nickname screen ──
 drawPlay();
 const openPlay = { '#play': 'create', '#create': 'create', '#login': 'login' }[location.hash];
 if (openPlay && !player.get()) { setPMode(openPlay); show('player'); }
 if (location.hash === '#questions') openLook();     // no longer linked from the first screen (19 Nov 2026); the address still works
+else if (TARGET && cur === 'start') startTarget(TARGET);
 if (LOCAL) window.__test = { S, show, next, cands, byHeading, guessSide, landmark, maps: () => ({ mini, smap, pinMap, pk: PK.map }), PK, X };

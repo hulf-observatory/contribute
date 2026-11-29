@@ -142,9 +142,12 @@ function histList(p) {
   return `<p class="sec">${p.n} contribution${p.n > 1 ? 's' : ''}${p.checks ? `, ${p.checks} "still like this" check${p.checks > 1 ? 's' : ''}` : ''}</p>
     <ul class="hist">${p.items.map((h, i) => `<li><b>${h.nick ? esc(h.nick) : 'Someone'}</b> <em>${day(h.at)}</em>${i === p.items.length - 1 && p.n <= 20 ? '<span class="tag">Started it</span>' : h.prefilled ? '<span class="tag">Updated it</span>' : ''}${h.located === 'memory' ? '<span class="tag">From memory</span>' : ''}</li>`).join('')}</ul>`;
 }
-const addYours = (label = 'Not right? Add what you see') => `<a class="btn btn-secondary btn-lg" href="${FORM}">${label} ${ARR}</a>`;
-const buttons = (id, sv = SURVEY) => `<div class="pbtns"><button type="button" class="btn btn-primary btn-lg fbb" data-id="${esc(id)}" data-s="${sv}" data-k="confirm">Still like this</button>
-  ${addYours()}<button type="button" class="linkbtn fbb" data-id="${esc(id)}" data-s="${sv}" data-k="spam">Report spam</button></div>`;
+// the form opens on the place shown (Teja, 29 Nov 2026): ?stop / ?side / ?junction / ?want=walk, with &at=<lat>,<lng>
+const at = ([lng, lat]) => `at=${lat.toFixed(5)},${lng.toFixed(5)}`;
+const mid = (c) => { const a = c[(c.length - 1) >> 1], b = c[c.length >> 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+const addYours = (label = 'Not right? Add what you see', to = '') => `<a class="btn btn-secondary btn-lg" href="${esc(FORM + to)}">${label} ${ARR}</a>`;
+const buttons = (id, to = '', sv = SURVEY) => `<div class="pbtns"><button type="button" class="btn btn-primary btn-lg fbb" data-id="${esc(id)}" data-s="${sv}" data-k="confirm">Still like this</button>
+  ${addYours(undefined, to)}<button type="button" class="linkbtn fbb" data-id="${esc(id)}" data-s="${sv}" data-k="spam">Report spam</button></div>`;
 function sideLabel(id) {
   const [sid, side] = id.split(':'), s = STRETCH.get(sid), c = s.c, a = c[0], b = c[c.length - 1];
   const brg = (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
@@ -155,16 +158,17 @@ const sel = (id) => { selId = id; if (map.getLayer('sel')) map.setFilter('sel', 
 const oldNote = (p) => p.old ? '<p class="oldnote">Not seen recently: the latest answers are more than six months old.</p>' : '';
 function showSide(id) {
   sel(id);
-  const n = sideLabel(id), p = PROFILES[id];
+  const n = sideLabel(id), p = PROFILES[id], to = `?side=${encodeURIComponent(id)}&${at(mid(STRETCH.get(id.split(':')[0]).c))}`;
   const head = `<p class="eyebrow">Footpath</p><h2>${esc(n.name)}</h2><p class="ctx">${n.dir[0].toUpperCase() + n.dir.slice(1)} side${n.divided ? ' of a divided road' : ''} · about ${n.m} m, junction to junction</p>`;
-  if (!p) return open(head + `<p class="empty">No one has described this side yet. Walking here? Your answers start it.</p><div class="pbtns">${addYours('Describe it')}</div>`);
-  open(head + oldNote(p) + `<ul class="facts">${facts('foot', p)}</ul>${buttons(p.latest)}${histList(p)}`);
+  if (!p) return open(head + `<p class="empty">No one has described this side yet. Walking here? Your answers start it.</p><div class="pbtns">${addYours('Describe it', to)}</div>`);
+  open(head + oldNote(p) + `<ul class="facts">${facts('foot', p)}</ul>${buttons(p.latest, to)}${histList(p)}`);
 }
 function showJunction(id) {
   sel('');
+  const j = JUNCTION.get(id), to = j ? `?junction=${encodeURIComponent(id)}&${at(j.c)}` : '';
   const p = PROFILES[id], head = `<p class="eyebrow">Crossing at a junction</p><h2>${esc(junctionName(id))}</h2><p class="ctx">Where main roads meet: one set of answers for crossing here</p>`;
-  if (!p) return open(head + `<p class="empty">No one has described crossing here yet.</p><div class="pbtns">${addYours('Describe it')}</div>`);
-  open(head + oldNote(p) + `<ul class="facts">${facts('cross', p)}</ul>${buttons(p.latest)}${histList(p)}`);
+  if (!p) return open(head + `<p class="empty">No one has described crossing here yet.</p><div class="pbtns">${addYours('Describe it', to)}</div>`);
+  open(head + oldNote(p) + `<ul class="facts">${facts('cross', p)}</ul>${buttons(p.latest, to)}${histList(p)}`);
 }
 const who = (r) => [day(r.observed_at), r.nick && esc(r.nick), r.located === 'memory' && 'from memory'].filter(Boolean).join(' · ');
 const photo = (r) => r.photo ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img class="pphoto" src="${esc(r.photo)}" alt="Photo"></a>` : '';
@@ -186,13 +190,13 @@ function showRow(rid) {
   const k = r.item === 'crossing' ? 'cross' : 'foot';
   const items = allQs(k).filter(q => shown(q, r) && real(r[q.id])).map(q => `<li><span>${esc(q.s)}</span><b>${esc(q.multi ? r[q.id].map(v => optLabel(q, v)).join(', ') : optLabel(q, r[q.id]))}</b></li>`).join('');
   open(`<p class="eyebrow">${k === 'cross' ? 'Crossing between junctions' : 'Footpath on a smaller street'}</p><h2>${k === 'cross' ? 'Crossing' : 'Footpath'}</h2>
-    <p class="ctx">${who(r)}${r.confirmed ? ` · ${r.confirmed} said it's still like this` : ''}</p>${photo(r)}<ul class="facts">${items}</ul>${noteOf(r)}${buttons(r.id)}`);
+    <p class="ctx">${who(r)}${r.confirmed ? ` · ${r.confirmed} said it's still like this` : ''}</p>${photo(r)}<ul class="facts">${items}</ul>${noteOf(r)}${buttons(r.id, `?want=walk&${at([r.lng, r.lat])}`)}`);
 }
 function showStop(id) {
   sel('');
   const s = STOPS.get(id), p = SPROF[id]; if (!s) return;
   open(`<p class="eyebrow">Bus stop</p><h2>${esc(s.name || 'Bus stop')}</h2><p class="ctx">${s.towards ? 'towards ' + esc(s.towards) + ' · ' : ''}${p ? people(p.n) : ''}</p>
-    ${p ? `<ul class="facts">${facts('stop', p)}</ul>` : ''}<div class="pbtns"><a class="btn btn-primary btn-lg" href="../../bus-stops/stop/?id=${encodeURIComponent(id)}">Open the stop ${ARR}</a>${addYours()}</div>`);
+    ${p ? `<ul class="facts">${facts('stop', p)}</ul>` : ''}<div class="pbtns"><a class="btn btn-primary btn-lg" href="../../bus-stops/stop/?id=${encodeURIComponent(id)}">Open the stop ${ARR}</a>${addYours(undefined, `?stop=${encodeURIComponent(id)}&${at([s.lng, s.lat])}`)}</div>`);
 }
 function openPoint(t, id) {
   if (t === 'junction') return showJunction(id);
