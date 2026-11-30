@@ -1,5 +1,5 @@
 // Mission Un-choke: My City, My Sujhaav (Teja, 19 Nov 2026). A small survey for the citizens' group Let's Un-choke
-// Hyderabad, from their Google Form: five things to tell us about, one a time, with our location step (phone, area
+// Hyderabad, from their Google Form: six things to tell us about (a junction added 30 Nov 2026), one a time, with our location step (phone, area
 // search, a pasted Google Maps link, or a point on the map), up to 6 photos, and "Add another" after sending.
 // Its entries are a survey of their own on the server (`unchoke-hyd`), apart from the streets and bus stop data, with
 // their own map (map/) and download. No profile here. Answer codes are the data's, footpaths as in the streets data.
@@ -23,6 +23,11 @@ const CHOICES = {
     qs: [{ k: 'crossing', q: 'Is there a crossing near this bus stop?', hint: 'A zebra crossing, signal, foot overbridge or subway within about 100 metres.', opts: YND },
          { k: 'crossing_marked', q: 'Is the crossing marked?', when: a => a.crossing === 'yes', opts: [['zebra', 'Zebra stripes'], ['faded', 'Faded'], ['none', 'Not marked'], DK] },
          { k: 'crossing_can', q: 'Can you cross the road here?', opts: [['yes', 'Yes'], ['hard', 'With difficulty'], ['no', 'No'], DK] }] },
+  // (Teja, 30 Nov 2026) a junction: a point on a map; the streets survey's crossing questions and codes, plus "Don't know"
+  junction: { about: 'junction', name: 'A junction that needs a zebra crossing', blurb: 'No safe way to cross at a junction', place: 'mark', markH: 'Where is the junction?', note: 'Anything to add?', real: true,
+    qs: [{ k: 'junction_marked', q: 'Is the crossing marked?', opts: [['zebra', 'Zebra stripes'], ['faded', 'Faded'], ['none', 'Not marked'], DK] },
+         { k: 'junction_signal', q: 'Is there a signal for people walking?', opts: [['working', 'Working'], ['broken', 'Not working'], ['none', 'No'], DK] },
+         { k: 'junction_can', q: 'Can people cross here?', opts: [['yes', 'Yes'], ['hard', 'With difficulty'], ['no', 'No'], DK] }] },
   cycle: { about: 'cycle', name: 'A bus stop that needs cycle parking', blurb: 'Where a cycle stand can be put', place: 'stop', note: 'Anything to add?', real: true,
     qs: [{ k: 'cycle_stand', q: 'Is there a cycle stand at this bus stop now?', opts: YND },
          { k: 'cycle_space', q: 'Is there space for a cycle stand?', hint: 'Without blocking the footpath.', opts: [['yes', 'Yes'], ['little', 'A little'], ['no', 'No'], DK] },
@@ -39,7 +44,7 @@ const CHOICES = {
     qs: [{ k: 'vf_name', q: 'Name of the street or market', text: 'Sultan Bazar', hint: 'As people call it.' },
          { k: 'vf_hours', q: 'When should it be vehicle-free?', opts: [['all_day', 'All day'], ['hours', 'Certain hours'], ['market_days', 'Market days only'], DK] }] },
 };
-const ORDER = ['zebra', 'cycle', 'foot', 'light', 'vfree'];
+const ORDER = ['zebra', 'junction', 'cycle', 'foot', 'light', 'vfree'];
 const MAX = 6;                                   // photos for one entry
 const NEAR_M = 100, STOP_M = 500;                // further than this from the phone's location: saved as "from memory"
 

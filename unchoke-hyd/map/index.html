@@ -61,7 +61,7 @@
 <main class="page">
   <p class="eyebrow">Let's Un-choke Hyderabad</p>
   <h1>Mission Un-choke: what people sent</h1>
-  <p class="lede" id="lede">Places where people asked for a zebra crossing or cycle parking at a bus stop, a footpath, street lights or a vehicle-free street.</p>
+  <p class="lede" id="lede">Places where people asked for a zebra crossing at a bus stop or junction, cycle parking at a bus stop, a footpath, street lights or a vehicle-free street.</p>
   <div class="acts"><a class="btn btn-primary" href="../#start">Add a place</a><a class="btn btn-secondary" href="../#download">Download the data</a></div>
   <div class="chips" id="chips"></div>
   <div class="cols">
@@ -80,7 +80,7 @@
 const C = window.CONTRIBUTE, SURVEY = 'unchoke-hyd', esc = Contribute.esc;
 const $ = (id) => document.getElementById(id);
 // data in colour (the design system's categories, in order); everything else ink and grey
-const ABOUT = { zebra: ['Zebra crossing at a bus stop', '#185FA5'], cycle: ['Cycle parking at a bus stop', '#D9772B'], footpath: ['Footpath', '#2E8B7A'],
+const ABOUT = { zebra: ['Zebra crossing at a bus stop', '#185FA5'], junction: ['Zebra crossing at a junction', '#B59A2B'], cycle: ['Cycle parking at a bus stop', '#D9772B'], footpath: ['Footpath', '#2E8B7A'],
   lights: ['Street lights', '#8E5AA8'], vehicle_free: ['Vehicle-free street', '#C2413B'] };
 const SAY = {
   crossing: { yes: 'A crossing is near the stop', no: 'No crossing near the stop' },
@@ -93,10 +93,13 @@ const SAY = {
   broken: { no: 'not broken', places: 'broken in places', mostly: 'mostly broken' },
   blocked: { no: 'not blocked', places: 'blocked in places', mostly: 'mostly blocked' },
   street_lights: { not_working: 'Street light there but not working', dim: 'Street light working but dim', none: 'No street light', dark: "It's dark here, no street lights", asked: 'Street lights asked for' },
+  junction_marked: { zebra: 'Marked with zebra stripes', faded: 'Marking faded', none: 'Not marked' },
+  junction_signal: { working: 'a walk signal that works', broken: 'a walk signal that is not working', none: 'no walk signal' },
+  junction_can: { yes: 'people can cross here', hard: 'crossing is difficult', no: "people can't cross here" },
   vf_hours: { all_day: 'Vehicle-free all day', hours: 'Vehicle-free for certain hours', market_days: 'Vehicle-free on market days' },
 };
 const BY = { parked: 'parked vehicles', vendors: 'vendors or shops', works: 'construction or debris', poles: 'poles, trees or transformers', garbage: 'garbage' };
-const FACTS = { zebra: ['crossing', 'crossing_marked', 'crossing_can'], cycle: ['cycle_stand', 'cycle_space', 'cycle_room'], footpath: ['footpath', 'broken', 'blocked'], lights: ['street_lights'], vehicle_free: ['vf_hours'] };
+const FACTS = { zebra: ['crossing', 'crossing_marked', 'crossing_can'], junction: ['junction_marked', 'junction_signal', 'junction_can'], cycle: ['cycle_stand', 'cycle_space', 'cycle_room'], footpath: ['footpath', 'broken', 'blocked'], lights: ['street_lights'], vehicle_free: ['vf_hours'] };
 
 let rows = [], filt = 'all', map = null, sel = null;
 const title = (p) => p.stop_name ? p.stop_name + (p.towards ? `, towards ${p.towards}` : '') : p.vf_name || (p.road && p.road + (p.side ? `, ${p.side} side` : '')) || [p.ward, p.zone && p.zone + ' zone'].filter(Boolean).join(', ') || 'Hyderabad';
@@ -180,7 +183,7 @@ function fit() {
 try {
   const r = await fetch(`${C.API}/${SURVEY}/reports.json`, { credentials: 'omit', cache: 'no-cache' });
   rows = (await r.json()).features || [];
-  $('lede').textContent = `${rows.length} ${rows.length === 1 ? 'place' : 'places'} sent so far: where people asked for a zebra crossing or cycle parking at a bus stop, a footpath, street lights or a vehicle-free street.`;
+  $('lede').textContent = `${rows.length} ${rows.length === 1 ? 'place' : 'places'} sent so far: where people asked for a zebra crossing at a bus stop or junction, cycle parking at a bus stop, a footpath, street lights or a vehicle-free street.`;
   draw(); fit();
 } catch { $('empty').hidden = false; $('empty').textContent = "The entries couldn't be loaded. Check your connection and open the page again."; }
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__um = { map, rows: () => rows };   // local checks only
