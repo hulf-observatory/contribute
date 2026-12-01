@@ -7,7 +7,7 @@ site feature: this repo has no custom domain). Static, no build step. The answer
 
 | page | |
 |---|---|
-| `index.html` | the list of surveys: Safer streets & bus stops (`streets/`), Water tankers, Flooding |
+| `index.html` | the list of surveys: Safer streets & bus stops (`streets/`), Water supply, Water tankers, Flooding |
 | `flood/` | the flood report form: one question per screen; phone location (explained before asking), place search (the maps viewer's `place-search.js`, unchanged) or a map pin; depth pictures or an exact-height slider; answers kept on the phone until the server accepts them |
 | `flood/` from memory (20 Nov 2026) | a flood the person saw in the last 7 days: "No" on "Are you at the flooded place now?" → "Report a flood I saw"; a laptop shows the QR code and the same button. The place on the map picker (search, a pasted link or coordinates), then "When was it?" (day + morning / afternoon / evening / night), then the usual questions. Sent as `here: known`, shown as "From memory" |
 | `flood/reports/` | the reports: list (table / cards) and map view, period filter, feedback on each report |
@@ -20,6 +20,7 @@ site feature: this repo has no custom domain). Static, no build step. The answer
 | `bus-stops/download/` | download form for the bus stop ratings |
 | `bus-stops/questions.js`, `form.js`, `stops.json` | the questions (values must match `contribute-api/surveys/bus-stops.json`), the form, TGSRTC's stops (built by `contribute-api/make_bus_stops.py`) |
 | `tankers/`, `tankers/orders/`, `tankers/download/` | water tanker orders: place by phone, area search or map, then the sender chooses exact / about 500 m / area / ward only; supplier, size, price, when ordered and came; results as cards, a ward map and table, latest orders with feedback |
+| `water-supply/`, `water-supply/reports/`, `water-supply/download/` | water supply (1 Dec 2026): one report per time tap water came; place as for tankers; the day and start time, how long it ran, how often it comes, flow, sump filled, same time each time, how people know; results as cards, a ward map and table, latest reports with feedback |
 | `assets/config.js` | the API address, the areas file, the Turnstile site key, the WhatsApp link — **settings live only here** |
 | `assets/common.js` | phone menu, the spam check (Cloudflare Turnstile), the browser's random device id, sending JSON |
 | `assets/contribute.css` | house tokens, header, footer, buttons, chips |
